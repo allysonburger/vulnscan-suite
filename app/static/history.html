@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Riwayat Scanning — VulnScan Suite</title>
+  <link rel="stylesheet" href="/static/style.css?v=3" />
+</head>
+<body id="history-page">
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="topbar-left">
+        <a href="/" class="brand">
+          <span class="dot"></span>
+          <h1>VulnScan Suite</h1>
+          <span class="version-pill">v2.0</span>
+        </a>
+        <nav class="nav-links" aria-label="Navigasi Utama">
+          <a href="/" class="nav-link">Scanner</a>
+          <a href="/history" class="nav-link active">Riwayat Scanning</a>
+        </nav>
+      </div>
+      <div class="actions">
+        <a href="/" class="btn btn-primary">+ Scan Baru</a>
+        <button id="btn-refresh" class="btn btn-secondary">Refresh</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div id="toast" class="toast hidden"></div>
+
+    <section class="stats-grid" aria-label="Ringkasan Riwayat">
+      <div class="stat-card">
+        <span class="stat-label">Total Pemindaian</span>
+        <strong id="stat-total">0</strong>
+      </div>
+      <div class="stat-card stat-ok">
+        <span class="stat-label">Selesai</span>
+        <strong id="stat-completed">0</strong>
+      </div>
+      <div class="stat-card stat-run">
+        <span class="stat-label">Sedang Berjalan</span>
+        <strong id="stat-running">0</strong>
+      </div>
+      <div class="stat-card stat-danger">
+        <span class="stat-label">Temuan Critical / High</span>
+        <strong id="stat-crithigh">0</strong>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="section-head">
+        <div>
+          <h2>Riwayat Scanning</h2>
+          <p class="section-sub">Telusuri seluruh hasil audit keamanan, unduh laporan, atau buka detail temuan.</p>
+        </div>
+        <span id="history-count" class="muted count-badge">0 data</span>
+      </div>
+
+      <div class="filter-bar">
+        <input type="text" id="filter-search" placeholder="Cari target, label laporan, atau ID scan..." />
+        <select id="filter-status" aria-label="Filter Status">
+          <option value="all">Semua Status</option>
+          <option value="completed">Completed</option>
+          <option value="running">Running</option>
+          <option value="queued">Queued</option>
+          <option value="failed">Failed</option>
+        </select>
+        <select id="filter-mode" aria-label="Filter Mode">
+          <option value="all">Semua Mode</option>
+          <option value="server_full">Full Audit</option>
+          <option value="deep">Deep Scan</option>
+          <option value="standard">Standard</option>
+        </select>
+        <button id="btn-reset-filter" type="button" class="btn btn-secondary">Reset</button>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Target &amp; Label</th>
+              <th>Mode &amp; Engine</th>
+              <th>Waktu (WIB)</th>
+              <th>Status &amp; Progres</th>
+              <th>Temuan</th>
+              <th>Laporan</th>
+              <th>Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="scans-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="detail-section" class="card hidden">
+      <div class="detail-head">
+        <div>
+          <h2 id="detail-title">Hasil Pemindaian</h2>
+          <small id="detail-subtitle" class="muted"></small>
+        </div>
+        <div class="actions">
+          <div class="actions" id="report-buttons"></div>
+          <button id="btn-close-detail" type="button" class="btn btn-secondary">Tutup Detail</button>
+        </div>
+      </div>
+
+      <div class="sev-grid" id="detail-summary"></div>
+
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="panel-findings">Temuan Kerentanan</button>
+        <button class="tab-btn" data-tab="panel-ports">Port &amp; Endpoint Web</button>
+        <button class="tab-btn" data-tab="panel-logs">Raw Output Tools</button>
+      </div>
+
+      <div id="panel-findings" class="tab-panel active">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Severity</th>
+                <th>Tool</th>
+                <th>Kerentanan / Temuan</th>
+                <th>Lokasi Target</th>
+                <th>CVE / CWE</th>
+              </tr>
+            </thead>
+            <tbody id="findings-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="panel-ports" class="tab-panel">
+        <h3 class="sub-title">Port Terbuka (Nmap TCP/UDP)</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Host</th><th>Port</th><th>Service</th><th>Version / Banner</th></tr></thead>
+            <tbody id="ports-tbody"></tbody>
+          </table>
+        </div>
+        <h3 class="sub-title" style="margin-top:24px;">Endpoint Web Aktif (Httpx)</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>URL</th><th>Status</th><th>Title</th><th>Web Server</th><th>Tech Stack</th></tr></thead>
+            <tbody id="hosts-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="panel-logs" class="tab-panel">
+        <div id="logs-container"></div>
+      </div>
+    </section>
+  </main>
+
+  <div id="modal" class="modal hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div class="modal-title-wrap">
+          <span id="modal-sev" class="badge"></span>
+          <h3 id="modal-title">Detail Temuan</h3>
+        </div>
+        <button id="modal-close" class="btn btn-secondary">Tutup</button>
+      </div>
+      <div id="modal-meta" class="muted modal-meta"></div>
+      <h4 class="modal-label">Deskripsi</h4>
+      <p id="modal-desc" class="muted modal-desc"></p>
+      <h4 class="modal-label">Rekomendasi Perbaikan</h4>
+      <pre id="modal-rec" class="code-box"></pre>
+      <h4 class="modal-label">Bukti Teknis (Evidence / PoC)</h4>
+      <pre id="modal-evidence" class="code-box"></pre>
+      <div id="modal-refs-wrap" class="hidden">
+        <h4 class="modal-label">Referensi</h4>
+        <ul id="modal-refs" class="ref-list"></ul>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/app.js?v=3"></script>
+</body>
+</html>

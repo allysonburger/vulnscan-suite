@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VulnScan Suite — Security &amp; Server Audit</title>
+  <link rel="stylesheet" href="/static/style.css?v=3" />
+</head>
+<body id="scanner-page">
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="topbar-left">
+        <a href="/" class="brand">
+          <span class="dot"></span>
+          <h1>VulnScan Suite</h1>
+          <span class="version-pill">v2.0</span>
+        </a>
+        <nav class="nav-links" aria-label="Navigasi Utama">
+          <a href="/" class="nav-link active">Scanner</a>
+          <a href="/history" class="nav-link">Riwayat Scanning</a>
+        </nav>
+      </div>
+      <div class="actions">
+        <button id="btn-update-templates" class="btn btn-secondary">Update Nuclei Templates</button>
+        <button id="btn-refresh" class="btn btn-secondary">Refresh</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div id="toast" class="toast hidden"></div>
+
+    <section class="card">
+      <div class="section-head">
+        <div>
+          <h2>Pemindaian Baru</h2>
+          <p class="section-sub">Audit keamanan jaringan, server internal, dan aplikasi web dalam satu alur otomatis.</p>
+        </div>
+      </div>
+
+      <form id="scan-form" class="form-layout">
+        <div class="input-row">
+          <label class="field">
+            <span class="field-label">Target (IP Address, Domain, atau URL)</span>
+            <input type="text" id="target-input" placeholder="contoh: 10.142.69.131 atau https://target.local" required />
+          </label>
+          <label class="field">
+            <span class="field-label">Nama / Label Laporan <span class="opt">(Opsional)</span></span>
+            <input type="text" id="label-input" placeholder="contoh: Audit Server Produksi" />
+          </label>
+        </div>
+
+        <div class="field-group">
+          <span class="field-label">Intensitas Pemindaian</span>
+          <input type="hidden" id="mode-select" value="server_full" />
+          <div class="mode-grid" id="mode-cards">
+            <button type="button" class="mode-card active" data-mode="server_full">
+              <div class="mode-top">
+                <span class="mode-title">Full Audit</span>
+                <span class="mode-tag tag-accent">Direkomendasikan</span>
+              </div>
+              <p class="mode-desc">TCP 1–65535, UDP Top 50, NSE lintas protokol, audit TLS/Web/API, dan seluruh Nuclei.</p>
+            </button>
+
+            <button type="button" class="mode-card" data-mode="deep">
+              <div class="mode-top">
+                <span class="mode-title">Deep Scan</span>
+                <span class="mode-tag">Menyeluruh</span>
+              </div>
+              <p class="mode-desc">Top 1000 + port server umum, audit TLS/HTTP, serta template Nuclei prioritas penuh.</p>
+            </button>
+
+            <button type="button" class="mode-card" data-mode="standard">
+              <div class="mode-top">
+                <span class="mode-title">Standard</span>
+                <span class="mode-tag">~2–4 menit</span>
+              </div>
+              <p class="mode-desc">Pemindaian cepat &amp; terarah untuk pengecekan rutin port utama, tech stack, dan CVE.</p>
+            </button>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <span class="field-label">Engine Scanner</span>
+          <div class="tool-grid">
+            <label class="tool-chip">
+              <input type="checkbox" name="tool" value="nmap" checked />
+              <span class="tool-box">
+                <strong>Nmap</strong>
+                <small>Port TCP/UDP &amp; NSE</small>
+              </span>
+            </label>
+            <label class="tool-chip">
+              <input type="checkbox" name="tool" value="subfinder" checked />
+              <span class="tool-box">
+                <strong>Subfinder</strong>
+                <small>Enumerasi Subdomain</small>
+              </span>
+            </label>
+            <label class="tool-chip">
+              <input type="checkbox" name="tool" value="httpx" checked />
+              <span class="tool-box">
+                <strong>Httpx</strong>
+                <small>Deteksi Web &amp; Tech</small>
+              </span>
+            </label>
+            <label class="tool-chip">
+              <input type="checkbox" name="tool" value="nuclei" checked />
+              <span class="tool-box">
+                <strong>Nuclei v3</strong>
+                <small>CVE, Misconfig &amp; SSL</small>
+              </span>
+            </label>
+            <label class="tool-chip">
+              <input type="checkbox" name="tool" value="nikto" />
+              <span class="tool-box">
+                <strong>Nikto</strong>
+                <small>Web Server (Opsional)</small>
+              </span>
+            </label>
+          </div>
+        </div>
+
+        <div class="submit-bar">
+          <span class="hint-text">Tips: Jalankan terminal sebagai Administrator agar pemindaian UDP (-sU) aktif penuh.</span>
+          <button type="submit" class="btn btn-primary btn-lg">Mulai Vulnerability Scan</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="card">
+      <div class="section-head">
+        <div>
+          <h2>Pemindaian Aktif &amp; Terbaru</h2>
+          <p class="section-sub">Menampilkan 5 pemindaian terakhir. Buka halaman Riwayat untuk pencarian dan analisis lengkap.</p>
+        </div>
+        <a href="/history" class="btn btn-secondary">Lihat Semua Riwayat &rarr;</a>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Target &amp; Label</th>
+              <th>Mode</th>
+              <th>Status &amp; Progres</th>
+              <th>Temuan</th>
+              <th>Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="recent-scans-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script src="/static/app.js?v=3"></script>
+</body>
+</html>
